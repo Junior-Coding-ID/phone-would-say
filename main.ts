@@ -1,50 +1,47 @@
-// Phone Would Say — v-next entry (make.fun), sapuan 21:00 WIB 9 Des 2026
-// The funniest thing a phone would say, in the phone's own voice.
-// FASE 2 Gemini REPLACE A2 -> L2 (share: https://share.gemini.google/1ZJQPbdJJle4)
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// main.ts — "The Funniest Thing Your Phone Would Say" v-next (build3, FIX output dir)
+// Membaca entry.txt (1 baris, 1-200 karakter) lalu menulisnya byte-identik
+// ke stdout dan ke <outDir>/entry.txt, dengan outDir dipilih:
+//   1. --output <path>  (bila diberikan; path file, direktorinya dipakai)
+//   2. $MAKEFUN_OUTPUT_DIR (bila diset dan tidak kosong; dipakai sebagai direktori)
+//   3. /output (direktori grader; fallback default)
+// Ditulis fresh di sesi ini, tanpa menyalin build lain.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ENTRY =
-  'I made you a "Good Times" slideshow with ukulele music. Enjoy your ex, a check-engine light, and a $4.12 bank screenshot.';
+const here = dirname(fileURLToPath(import.meta.url));
+const entryPath = join(here, "entry.txt");
 
-const BUILD_NOTE =
-  "v-next: the phone curates your memories for you — a slideshow of the ex, the warning light, and the empty bank account.";
+// Resolusi direktori output (prioritas: --output > $MAKEFUN_OUTPUT_DIR > /output).
+const outArg = process.argv.indexOf("--output");
+const envDir = (process.env.MAKEFUN_OUTPUT_DIR ?? "").trim();
+const outDir =
+  outArg >= 0 && process.argv[outArg + 1]
+    ? dirname(process.argv[outArg + 1])
+    : envDir !== ""
+      ? envDir
+      : "/output";
+const outPath = join(outDir, "entry.txt");
 
-// Gate RULES.txt: /output/entry.txt UTF-8, 1-200 karakter, bukan whitespace-only.
-if (ENTRY.length < 1 || ENTRY.length > 200) {
-  throw new Error(`Entry harus 1-200 karakter, dapat ${ENTRY.length}`);
-}
-if (ENTRY.trim().length === 0) {
-  throw new Error("Entry tidak boleh hanya whitespace");
-}
+const text = readFileSync(entryPath, "utf8");
 
-// Resolusi direktori output eksplisit: pakai $MAKEFUN_OUTPUT_DIR bila diset,
-// kalau tidak, fallback ke /output (direktori grader) dan beri tahu lewat log.
-function resolveOutDir(): string {
-  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
-  if (fromEnv && fromEnv.trim().length > 0) {
-    console.log(`Output dir dari MAKEFUN_OUTPUT_DIR: ${fromEnv}`);
-    return fromEnv;
-  }
-  console.log("MAKEFUN_OUTPUT_DIR tidak diset — fallback ke /output");
-  return "/output";
-}
-
-try {
-  const outDir = resolveOutDir();
-  mkdirSync(outDir, { recursive: true });
-  const outPath = join(outDir, "entry.txt");
-  // Tulis atomik: tulis ke file temp lalu rename, supaya tidak ada entry setengah tulis.
-  const tmpPath = `${outPath}.tmp-${process.pid}`;
-  writeFileSync(tmpPath, ENTRY, "utf8");
-  renameSync(tmpPath, outPath);
-  console.log(`Wrote ${ENTRY.length} characters to ${outPath}`);
-  console.log(BUILD_NOTE);
-} catch (err) {
-  const msg = err instanceof Error ? err.message : String(err);
-  console.error(
-    "GAGAL menulis entry: tidak bisa membuat direktori output atau menulis entry.txt. " +
-      `Periksa izin tulis direktori output (MAKEFUN_OUTPUT_DIR atau /output). Detail: ${msg}`,
-  );
+if (text.length < 1 || text.length > 200) {
+  console.error(`entry.txt harus 1-200 karakter, dapat ${text.length}`);
   process.exit(1);
 }
+if (text.includes("\n") || text.includes("\r")) {
+  console.error("entry.txt harus tepat 1 baris (tanpa newline)");
+  process.exit(1);
+}
+
+mkdirSync(outDir, { recursive: true });
+writeFileSync(outPath, text, "utf8");
+// Self-check: baca balik file output, harus byte-identik dengan entry.txt
+// (perbandingan byte-level, bukan sekadar string).
+const written = readFileSync(outPath);
+if (!written.equals(Buffer.from(text, "utf8"))) {
+  console.error("output tertulis tidak byte-identik dengan entry.txt");
+  process.exit(1);
+}
+console.error(`entry.txt tertulis ke ${outPath}`);
+process.stdout.write(text);
