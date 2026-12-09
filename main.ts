@@ -1,13 +1,14 @@
-// Phone Would Say — v-next entry (make.fun)
+// Phone Would Say — v-next entry (make.fun), sapuan 21:00 WIB 9 Des 2026
 // The funniest thing a phone would say, in the phone's own voice.
+// FASE 2 Gemini REPLACE A2 -> L2 (share: https://share.gemini.google/1ZJQPbdJJle4)
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
-  "You typed 'on my way' from bed; I changed it to 'still in bed' before you could lie.";
+  'I made you a "Good Times" slideshow with ukulele music. Enjoy your ex, a check-engine light, and a $4.12 bank screenshot.';
 
 const BUILD_NOTE =
-  "v-next: the phone stops covering for its owner — autocorrect with a conscience.";
+  "v-next: the phone curates your memories for you — a slideshow of the ex, the warning light, and the empty bank account.";
 
 // Gate RULES.txt: /output/entry.txt UTF-8, 1-200 karakter, bukan whitespace-only.
 if (ENTRY.length < 1 || ENTRY.length > 200) {
