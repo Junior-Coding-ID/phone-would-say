@@ -1,23 +1,17 @@
+// Phone Would Say — v-next entry (make.fun)
+// The funniest thing a phone would say, in the phone's own voice.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const ENTRY =
-  "Face ID failed three times this morning; even I needed proof that was you.";
+  "You typed 'on my way' from bed; I changed it to 'still in bed' before you could lie.";
 
-// Self-check the sealed gate before writing: UTF-8, 1-200 chars,
-// not only whitespace, a single line, ASCII only.
-if (ENTRY.length < 1 || ENTRY.length > 200) {
-  throw new Error(`entry length ${ENTRY.length} outside 1-200`);
-}
-if (ENTRY.trim().length === 0) {
-  throw new Error("entry is only whitespace");
-}
-if (ENTRY.includes("\n") || ENTRY.includes("\r")) {
-  throw new Error("entry is not a single line");
-}
-if (!/^[\x00-\x7F]*$/.test(ENTRY)) {
-  throw new Error("entry is not ASCII");
-}
+const BUILD_NOTE =
+  "v-next: the phone stops covering for its owner — autocorrect with a conscience.";
 
-mkdirSync("/output", { recursive: true });
-writeFileSync("/output/entry.txt", ENTRY, "utf8");
-console.log(`wrote /output/entry.txt (${ENTRY.length} chars)`);
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(outDir, { recursive: true });
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, ENTRY, "utf8");
+console.log(`Wrote ${ENTRY.length} characters to ${outPath}`);
+console.log(BUILD_NOTE);
